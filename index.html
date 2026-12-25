@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>CASH HEIST</title>
+  <style>
+    :root { --lime:#c9ff2f; --gold:#f8bd32; --ink:#070a12; --panel:#111724; }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    html,body { width:100%; height:100%; margin:0; overflow:hidden; background:#05070d; font-family:Arial Black, Impact, sans-serif; }
+    canvas { display:block; width:100%; height:100%; }
+    #hud { position:fixed; inset:0; pointer-events:none; color:white; }
+    .topbar { position:absolute; top:18px; left:20px; right:20px; display:flex; align-items:flex-start; justify-content:space-between; }
+    .brand { text-shadow:0 3px 0 #000; }
+    .brand b { display:block; font-size:20px; letter-spacing:-1px; line-height:.82; }
+    .brand b:last-child { color:var(--lime); }
+    .stats { display:flex; gap:8px; }
+    .stat { min-width:92px; height:48px; background:rgba(8,12,22,.92); border:2px solid #283044; border-radius:12px; padding:7px 10px; box-shadow:0 5px 15px #0007; }
+    .stat span { display:block; color:#8e97aa; font:700 9px Arial; letter-spacing:1.4px; }
+    .stat strong { display:block; margin-top:2px; font-size:18px; }
+    .heat { position:absolute; top:78px; right:20px; width:190px; text-align:right; }
+    .heat-label { font:900 10px Arial; letter-spacing:2px; color:#ffb7c5; }
+    .heat-track { height:8px; background:#151925; border:2px solid #30374a; border-radius:99px; margin-top:5px; overflow:hidden; }
+    #heatFill { height:100%; width:0; background:linear-gradient(90deg,#ffcf33,#ff4e6a); border-radius:99px; transition:width .25s; }
+    #quest { position:absolute; left:20px; top:86px; width:220px; background:rgba(8,12,22,.88); border-left:4px solid var(--lime); border-radius:7px; padding:10px 12px; box-shadow:0 5px 15px #0007; }
+    #quest .eyebrow { color:var(--lime); font:900 9px Arial; letter-spacing:1.6px; }
+    #quest b { display:block; margin-top:4px; font-size:13px; }
+    #quest small { display:block; margin-top:3px; color:#9da6ba; font:700 10px Arial; }
+    #objective { position:absolute; left:50%; bottom:23px; transform:translateX(-50%); text-align:center; text-shadow:0 3px 5px #000; }
+    #objective b { display:block; font-size:19px; }
+    #objective span { display:inline-block; margin-top:5px; color:#161a20; background:var(--lime); border-radius:99px; padding:5px 12px; font:900 10px Arial; letter-spacing:1px; }
+    #controls { position:absolute; inset:0; pointer-events:none; }
+    #joystick { position:absolute; left:24px; bottom:28px; width:112px; height:112px; border-radius:50%; background:rgba(10,14,24,.28); border:2px solid rgba(255,255,255,.12); pointer-events:auto; display:none; }
+    #knob { position:absolute; width:48px; height:48px; left:32px; top:32px; border-radius:50%; background:rgba(220,229,240,.78); border:3px solid white; box-shadow:0 5px 15px #0008; }
+    #actions { position:absolute; right:22px; bottom:26px; display:flex; align-items:flex-end; gap:10px; pointer-events:auto; }
+    .action { width:68px; height:68px; border:2px solid #dbe8ef; border-radius:50%; background:rgba(12,17,29,.76); color:white; font-size:10px; font-weight:900; box-shadow:0 6px 16px #0008; text-transform:uppercase; }
+    .action.primary { width:82px; height:82px; background:var(--lime); color:#11151d; border:4px solid #efffb1; }
+    .action:active { transform:scale(.92); }
+    #toast { position:absolute; left:50%; top:26%; transform:translate(-50%, -50%) scale(.8); color:white; font-size:24px; opacity:0; transition:.25s; text-shadow:0 4px 0 #000; }
+    #toast.show { opacity:1; transform:translate(-50%,-50%) scale(1); }
+    #interact { position:absolute; left:50%; bottom:115px; transform:translateX(-50%); display:none; border:0; border-radius:10px; background:var(--lime); color:#111; padding:11px 16px; font:900 12px Arial; pointer-events:auto; box-shadow:0 5px 20px #0009; }
+    #start { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:linear-gradient(110deg,rgba(5,7,12,.96),rgba(10,15,26,.72)); z-index:5; pointer-events:auto; }
+    .card { width:min(420px,calc(100% - 36px)); text-align:center; }
+    .card h1 { margin:0; color:white; font-size:56px; line-height:.78; letter-spacing:-4px; transform:skew(-7deg); text-shadow:5px 5px 0 #000; }
+    .card h1 span { color:var(--lime); display:block; }
+    .card p { color:#bdc5d3; font:700 13px Arial; line-height:1.5; max-width:320px; margin:20px auto; }
+    #startBtn { border:0; width:210px; height:58px; border-radius:14px; background:var(--lime); color:#101419; font:900 16px Arial; box-shadow:0 8px 0 #729d17; cursor:pointer; }
+    #startBtn:active { transform:translateY(5px); box-shadow:0 3px 0 #729d17; }
+    @media (pointer:fine) { #joystick { display:none!important; } }
+    @media (max-width:600px) { .topbar { top:10px; left:12px; right:12px; } .brand b { font-size:16px; } .stat { min-width:68px; height:42px; padding:6px 8px; } .stat strong { font-size:15px; } .heat { top:62px; right:12px; width:130px; } #quest { top:62px; left:12px; width:170px; } #joystick { display:block; } #objective { bottom:145px; } #objective b { font-size:14px; } #actions { bottom:20px; } }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="hud">
+    <div class="topbar">
+      <div class="brand"><b>CASH</b><b>HEIST</b></div>
+      <div class="stats">
+        <div class="stat"><span>CASH</span><strong id="cash">$0</strong></div>
+        <div class="stat"><span>TIME</span><strong id="time">02:00</strong></div>
+      </div>
+    </div>
+    <div class="heat"><div class="heat-label">HEAT <span id="heatText">LOW</span></div><div class="heat-track"><div id="heatFill"></div></div></div>
+    <div id="quest"><div class="eyebrow">TODAY'S JOB</div><b id="jobTitle">Stock the loot</b><small id="jobText">Collect 5 cash bundles</small></div>
+    <div id="objective"><b id="objectiveText">GET TO THE PRESS</b><span id="objectiveDistance">25 M</span></div>
+    <div id="controls"><div id="joystick"><div id="knob"></div></div><div id="actions"><button class="action" id="sprint">Run</button><button class="action primary" id="action">PRINT</button></div><button id="interact">TAKE CASH</button></div>
+    <div id="toast">NICE! +$250</div>
+  </div>
+  <div id="start"><div class="card"><h1>CASH<span>HEIST</span></h1><p>Grab the bundles, feed the press, and escape before the heat gets too high.</p><button id="startBtn">START JOB</button></div></div>
+  <script type="module" src="/src.js"></script>
+</body>
+</html>
